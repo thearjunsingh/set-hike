@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Flag Football Play Trainer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+
+  body {
+    background: #0f0f0f;
+    font-family: 'Barlow Condensed', sans-serif;
+    color: white;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 600px;
+    height: 100dvh;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .phase {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── PHASE 1: DIAGRAM ── */
+  #phase-diagram { background: #111827; }
+
+  .phase-eyebrow {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: #f97316;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .phase-title {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 26px;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+
+  #assigned-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 99px;
+    padding: 6px 16px 6px 10px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  #assigned-badge-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.5);
+    flex-shrink: 0;
+  }
+
+  #diagram-wrap {
+    position: relative;
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  #diagram-canvas { display: block; }
+
+  #memo-bar-wrap {
+    width: 240px;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  #memo-bar {
+    height: 100%;
+    background: #f97316;
+    border-radius: 99px;
+    width: 100%;
+    transition: width 5s linear;
+  }
+
+  #memo-hint {
+    font-size: 13px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 1px;
+  }
+
+  /* ── PHASE 2: DRAW ── */
+  #phase-draw { background: #0d1117; justify-content: flex-start; }
+
+  #draw-hud {
+    width: 100%;
+    background: #0d1117;
+    padding: 10px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+
+  #draw-hud-left { display: flex; align-items: center; gap: 8px; }
+
+  #draw-hud-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.4);
+  }
+
+  #draw-hud-role {
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  #draw-instruction {
+    font-size: 12px;
+    color: rgba(255,255,255,0.45);
+    text-align: right;
+    line-height: 1.4;
+    max-width: 160px;
+  }
+
+  #draw-canvas { width: 100%; flex: 1; display: block; }
+
+  #speed-indicator {
+    position: absolute;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(239,68,68,0.92);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 5px 14px;
+    border-radius: 99px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #speed-indicator.visible { opacity: 1; }
+
+  #draw-footer {
+    width: 100%;
+    background: #0d1117;
+    padding: 10px 16px 16px;
+    display: flex;
+    gap: 10px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+
+  .draw-btn {
+    flex: 1; border: none; border-radius: 8px; padding: 13px;
+    font-family: 'Black Han Sans', sans-serif; font-size: 16px;
+    letter-spacing: 1px; cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .draw-btn:active { transform: scale(0.97); }
+
+  #btn-clear {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.6);
+    flex: 0 0 80px; font-size: 13px;
+  }
+
+  #btn-commit { background: #f97316; color: white; }
+  #btn-commit:disabled { opacity: 0.3; pointer-events: none; }
+
+  /* ── PHASE 3: COUNTDOWN ── */
+  #phase-countdown { background: #0f0f0f; }
+
+  #countdown-word {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 80px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    animation: wordPulse 0.55s ease-out;
+  }
+
+  @keyframes wordPulse {
+    0% { transform: scale(0.4); opacity: 0; }
+    65% { transform: scale(1.08); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .word-ready { color: #22c55e; }
+  .word-set   { color: #f97316; }
+  .word-hike  { color: #ef4444; text-shadow: 0 0 50px rgba(239,68,68,0.6); }
+
+  /* ── PHASE 4: PLAYBACK ── */
+  #phase-playback { flex-direction: column; justify-content: flex-start; background: #0d1117; }
+
+  #playback-hud {
+    width: 100%; background: #0d1117;
+    padding: 10px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+
+  #playback-label {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 3px; color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+  }
+
+  #playback-canvas { width: 100%; flex: 1; display: block; }
+
+  /* ── PHASE 5: SCORE ── */
+  #phase-score {
+    background: #0f0f0f; padding: 24px 20px;
+    overflow-y: auto; gap: 0; justify-content: flex-start; padding-top: 32px;
+  }
+
+  #score-eyebrow {
+    font-size: 11px; letter-spacing: 4px;
+    color: rgba(255,255,255,0.35); text-transform: uppercase;
+    margin-bottom: 4px; text-align: center; width: 100%;
+  }
+
+  #score-number {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 96px; line-height: 1;
+    margin-bottom: 4px; text-align: center; width: 100%;
+  }
+
+  #score-grade {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 22px; letter-spacing: 3px;
+    margin-bottom: 14px; text-align: center; width: 100%;
+  }
+
+  .legend {
+    display: flex; gap: 16px; align-items: center;
+    font-size: 11px; color: rgba(255,255,255,0.45);
+    margin-bottom: 8px; width: 100%; max-width: 360px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dash-line {
+    width: 22px; height: 0;
+    border-top: 2px dashed rgba(255,255,255,0.4);
+    display: inline-block;
+  }
+  .legend-solid-line {
+    width: 22px; height: 3px; border-radius: 2px;
+    display: inline-block;
+  }
+
+  #score-canvas-wrap {
+    width: 100%; max-width: 360px;
+    border-radius: 8px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 14px;
+  }
+  #score-canvas { width: 100%; display: block; }
+
+  #score-breakdown {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 10px; padding: 14px 20px;
+    width: 100%; max-width: 360px;
+    display: flex; flex-direction: column; gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .score-row {
+    display: flex; justify-content: space-between;
+    font-size: 14px; color: rgba(255,255,255,0.6);
+  }
+  .score-row strong { color: white; }
+
+  #replay-btn {
+    background: #f97316; color: white; border: none;
+    border-radius: 8px; padding: 14px 0;
+    width: 100%; max-width: 360px;
+    font-family: 'Black Han Sans', sans-serif; font-size: 18px;
+    letter-spacing: 2px; cursor: pointer;
+    transition: transform 0.1s, background 0.2s;
+  }
+  #replay-btn:active { transform: scale(0.97); background: #ea6a05; }
+
+  /* ── PHASE 0: PLAY PICKER ── */
+  #phase-picker {
+    background: #0d1117;
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding: 20px 16px 28px;
+    gap: 0;
+    align-items: flex-start;
+  }
+
+  #picker-header {
+    text-align: center;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+    width: 100%;
+  }
+
+  #picker-header h1 {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    margin-bottom: 3px;
+  }
+
+  #picker-header p {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Filter tabs */
+  #picker-filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    width: 100%;
+  }
+
+  .filter-tab {
+    flex: 1;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.5);
+    border-radius: 8px;
+    padding: 9px 0;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .filter-tab.active-all {
+    background: rgba(249,115,22,0.18);
+    border-color: rgba(249,115,22,0.5);
+    color: #f97316;
+  }
+
+  .filter-tab.active-run {
+    background: rgba(239,68,68,0.18);
+    border-color: rgba(239,68,68,0.5);
+    color: #ef4444;
+  }
+
+  .filter-tab.active-pass {
+    background: rgba(59,130,246,0.18);
+    border-color: rgba(59,130,246,0.5);
+    color: #60a5fa;
+  }
+
+  /* Select / deselect all */
+  #picker-select-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  #picker-select-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.28);
+    text-transform: uppercase;
+  }
+
+  #picker-select-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .sel-btn {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.4);
+    background: none;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sel-btn:active { background: rgba(255,255,255,0.08); }
+
+  .picker-section-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.28);
+    text-transform: uppercase;
+    margin: 12px 0 7px;
+  }
+
+  .play-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .play-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 10px;
+    padding: 12px 12px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: background 0.12s, border-color 0.12s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+  }
+
+  .play-card:active { transform: scale(0.96); }
+
+  .play-card.selected-run {
+    background: rgba(239,68,68,0.13);
+    border-color: rgba(239,68,68,0.45) !important;
+  }
+
+  .play-card.selected-pass {
+    background: rgba(59,130,246,0.13);
+    border-color: rgba(59,130,246,0.4) !important;
+  }
+
+  .play-card.deselected {
+    opacity: 0.35;
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.07) !important;
+  }
+
+  .play-card-check {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    color: transparent;
+    background: transparent;
+    transition: all 0.12s;
+  }
+
+  .play-card.selected-run .play-card-check,
+  .play-card.selected-pass .play-card-check {
+    border-color: white;
+    background: rgba(255,255,255,0.15);
+    color: white;
+  }
+
+  .play-card-name {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 17px;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.9);
+  }
+
+  .play-card.selected-run .play-card-name { color: #ef4444; }
+  .play-card.selected-pass .play-card-name { color: #60a5fa; }
+
+  .play-card-type {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+  }
+
+  .play-card.selected-run .play-card-type { color: rgba(239,68,68,0.6); }
+  .play-card.selected-pass .play-card-type { color: rgba(59,130,246,0.6); }
+
+  .play-card-dots {
+    display: flex;
+    gap: 4px;
+    margin-top: 3px;
+  }
+
+  .play-card-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    opacity: 0.7;
+  }
+
+  /* Start button */
+  #picker-start-wrap {
+    width: 100%;
+    margin-top: 16px;
+    flex-shrink: 0;
+  }
+
+  #picker-start-btn {
+    width: 100%;
+    background: #f97316;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 15px;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s, opacity 0.15s;
+  }
+
+  #picker-start-btn:active { transform: scale(0.97); background: #ea6a05; }
+  #picker-start-btn:disabled { opacity: 0.3; pointer-events: none; }
+
+  #picker-count-label {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 2px;
+    margin-top: 7px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- PHASE 0: Play Picker -->
+  <div id="phase-picker" class="phase">
+    <div id="picker-header">
+      <h1>🏈 PLAY TRAINER</h1>
+      <p>Select plays to drill</p>
+    </div>
+    <div id="picker-filters">
+      <div class="filter-tab active-all" data-filter="all">ALL</div>
+      <div class="filter-tab" data-filter="run">RUN</div>
+      <div class="filter-tab" data-filter="pass">PASS</div>
+    </div>
+    <div id="picker-select-row">
+      <div id="picker-select-label">Toggle plays</div>
+      <div id="picker-select-btns">
+        <button class="sel-btn" id="btn-select-all">Select All</button>
+        <button class="sel-btn" id="btn-deselect-all">Clear</button>
+      </div>
+    </div>
+    <div id="picker-body" style="width:100%"></div>
+    <div id="picker-start-wrap">
+      <button id="picker-start-btn">PRACTICE RANDOM ▶</button>
+      <div id="picker-count-label">0 plays selected</div>
+    </div>
+  </div>
+
+  <!-- PHASE 1: Memorize -->
+  <div id="phase-diagram" class="phase" style="display:none">
+    <div class="phase-eyebrow">Study the Play</div>
+    <div class="phase-title" id="play-name-title">ECHO</div>
+    <div id="assigned-badge">
+      <div id="assigned-badge-dot"></div>
+      <span>You are: <strong id="assigned-name-text"></strong></span>
+    </div>
+    <div id="diagram-wrap">
+      <canvas id="diagram-canvas"></canvas>
+    </div>
+    <div id="memo-bar-wrap"><div id="memo-bar"></div></div>
+    <div id="memo-hint">Memorize your route — draw it next</div>
+  </div>
+
+  <!-- PHASE 2: Draw your route -->
+  <div id="phase-draw" class="phase" style="display:none">
+    <div id="draw-hud">
+      <div id="draw-hud-left">
+        <div id="draw-hud-dot"></div>
+        <div id="draw-hud-role"></div>
+      </div>
+      <div id="draw-instruction">Drag from your dot<br>to draw your route</div>
+    </div>
+    <canvas id="draw-canvas"></canvas>
+    <div id="speed-indicator">⚡ TOO FAST</div>
+    <div id="draw-footer">
+      <button class="draw-btn" id="btn-clear">CLEAR</button>
+      <button class="draw-btn" id="btn-commit" disabled>SNAP THE BALL →</button>
+    </div>
+  </div>
+
+  <!-- PHASE 3: Countdown -->
+  <div id="phase-countdown" class="phase" style="display:none">
+    <div id="countdown-word"></div>
+  </div>
+
+  <!-- PHASE 4: Playback -->
+  <div id="phase-playback" class="phase" style="display:none">
+    <div id="playback-hud">
+      <div id="playback-label">Play Animating</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.4);letter-spacing:1px">Watch how it unfolds</div>
+    </div>
+    <canvas id="playback-canvas"></canvas>
+  </div>
+
+  <!-- PHASE 5: Score -->
+  <div id="phase-score" class="phase" style="display:none">
+    <div id="score-eyebrow">Route Score</div>
+    <div id="score-number">0</div>
+    <div id="score-grade">--</div>
+    <div class="legend" id="score-legend">
+      <div class="legend-item"><div class="legend-dash-line"></div><span>Ideal route</span></div>
+      <div class="legend-item"><div class="legend-solid-line" id="legend-color"></div><span>Your route</span></div>
+    </div>
+    <div id="score-canvas-wrap"><canvas id="score-canvas"></canvas></div>
+    <div id="score-breakdown">
+      <div class="score-row"><span>Path Accuracy</span><strong id="sb-accuracy">--</strong></div>
+      <div class="score-row"><span>End Point Precision</span><strong id="sb-endpoint">--</strong></div>
+      <div class="score-row"><span>Route Completeness</span><strong id="sb-complete">--</strong></div>
+    </div>
+    <button id="replay-btn">RUN IT AGAIN</button>
+  </div>
+
+</div>
+<script>
+// ─── PLAY DATA ───────────────────────────────────────────────────────────────
+// Normalized 0–1 coords. LOS sits at y≈0.55 in diagram space.
+// Color key (standardized): orange=center/hiker, purple=QB, blue/green/red=receivers
+// Normalized coords: x 0-1 left-right, y 0-1 top-bottom. LOS ≈ y:0.55
+const PLAYS = [
+  // ── PASS PLAYS ────────────────────────────────────────────────────────────
+  {
+    name: "ECHO", type: "Pass",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.50, sy:0.50, isHiker:true,
+        route:[{x:0.50,y:0.50},{x:0.50,y:0.26}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.50, sy:0.62, isQB:true,
+        route:[{x:0.50,y:0.62},{x:0.65,y:0.50},{x:0.82,y:0.50}] },
+      { id:"blue",   role:"Slot Left",   color:"#3b82f6", sx:0.37, sy:0.55,
+        route:[{x:0.37,y:0.55},{x:0.37,y:0.46},{x:0.12,y:0.46}] },
+      { id:"red",    role:"Slot Right",  color:"#ef4444", sx:0.63, sy:0.55,
+        route:[{x:0.63,y:0.55},{x:0.63,y:0.46},{x:0.88,y:0.46}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.15, sy:0.52,
+        route:[{x:0.15,y:0.52},{x:0.15,y:0.20}] },
+    ]
+  },
+  {
+    // Shadow: 4 receivers in a tight cluster. Orange hikes up, blue goes out-left (curl),
+    // green sweeps out-right, red goes straight-right as flat, purple QB fades right
+    name: "SHADOW", type: "Pass",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.46, sy:0.50, isHiker:true,
+        route:[{x:0.46,y:0.50},{x:0.46,y:0.25},{x:0.38,y:0.18}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.46, sy:0.62, isQB:true,
+        route:[{x:0.46,y:0.62},{x:0.46,y:0.55}] },
+      { id:"blue",   role:"Wide Left",   color:"#3b82f6", sx:0.28, sy:0.52,
+        route:[{x:0.28,y:0.52},{x:0.18,y:0.52},{x:0.10,y:0.52}] },
+      { id:"green",  role:"Slot Right",  color:"#22c55e", sx:0.55, sy:0.52,
+        route:[{x:0.55,y:0.52},{x:0.55,y:0.44},{x:0.55,y:0.30},{x:0.78,y:0.44}] },
+      { id:"red",    role:"Deep Back",   color:"#ef4444", sx:0.46, sy:0.68,
+        route:[{x:0.46,y:0.68},{x:0.62,y:0.68}] },
+    ]
+  },
+  {
+    // Bowser: 4 receivers across the line. All run vertical or out routes
+    // Orange hikes up-left, blue goes up-right diagonal, green out-left curl, red out-left
+    name: "BOWSER", type: "Pass",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.35, sy:0.52, isHiker:true,
+        route:[{x:0.35,y:0.52},{x:0.35,y:0.42},{x:0.35,y:0.22}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.35, sy:0.64, isQB:true,
+        route:[{x:0.35,y:0.64},{x:0.35,y:0.58}] },
+      { id:"blue",   role:"Slot",        color:"#3b82f6", sx:0.46, sy:0.52,
+        route:[{x:0.46,y:0.52},{x:0.46,y:0.40},{x:0.62,y:0.25}] },
+      { id:"green",  role:"Slot Right",  color:"#22c55e", sx:0.57, sy:0.52,
+        route:[{x:0.57,y:0.52},{x:0.57,y:0.42},{x:0.80,y:0.42}] },
+      { id:"red",    role:"Wide Left",   color:"#ef4444", sx:0.24, sy:0.52,
+        route:[{x:0.24,y:0.52},{x:0.14,y:0.52},{x:0.10,y:0.52}] },
+    ]
+  },
+  {
+    // Pizza: green wide left stays put. Orange hikes, curves backward then up. 
+    // Red loops behind then breaks up-left. Blue out-right.
+    name: "PIZZA", type: "Pass",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.48, sy:0.50, isHiker:true,
+        route:[{x:0.48,y:0.50},{x:0.48,y:0.60},{x:0.48,y:0.45},{x:0.35,y:0.22}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.48, sy:0.62, isQB:true,
+        route:[{x:0.48,y:0.62},{x:0.48,y:0.57}] },
+      { id:"blue",   role:"Wide Right",  color:"#3b82f6", sx:0.72, sy:0.52,
+        route:[{x:0.72,y:0.52},{x:0.72,y:0.44},{x:0.88,y:0.44}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.18, sy:0.52,
+        route:[{x:0.18,y:0.52},{x:0.18,y:0.52}] },
+      { id:"red",    role:"Slot Right",  color:"#ef4444", sx:0.62, sy:0.52,
+        route:[{x:0.62,y:0.52},{x:0.62,y:0.40},{x:0.40,y:0.22}] },
+    ]
+  },
+  // ── RUN PLAYS ─────────────────────────────────────────────────────────────
+  {
+    // Bucket: Orange hikes up-forward. Blue curves left (bucket route). QB runs right sweep.
+    // Green far left stays (decoy). Red (X marker) stays at center.
+    name: "BUCKET", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.50, sy:0.50, isHiker:true,
+        route:[{x:0.50,y:0.50},{x:0.50,y:0.36}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.50, sy:0.62, isQB:true,
+        route:[{x:0.50,y:0.62},{x:0.65,y:0.72},{x:0.82,y:0.55}] },
+      { id:"blue",   role:"Slot Left",   color:"#3b82f6", sx:0.36, sy:0.52,
+        route:[{x:0.36,y:0.52},{x:0.36,y:0.62},{x:0.18,y:0.52}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.12, sy:0.52,
+        route:[{x:0.12,y:0.52},{x:0.12,y:0.52}] },
+      { id:"red",    role:"Near Left",   color:"#ef4444", sx:0.44, sy:0.52,
+        route:[{x:0.44,y:0.52},{x:0.30,y:0.44}] },
+    ]
+  },
+  {
+    // Gibbs: Orange hikes to upper-left diagonal. Purple slot runs left then up.
+    // Blue hikes up straight. Green wide left goes straight up. Red slot right stays.
+    name: "GIBBS", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.55, sy:0.48, isHiker:true,
+        route:[{x:0.55,y:0.48},{x:0.42,y:0.42},{x:0.38,y:0.30}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.48, sy:0.52, isQB:true,
+        route:[{x:0.48,y:0.52},{x:0.42,y:0.52},{x:0.42,y:0.48}] },
+      { id:"blue",   role:"Near Center", color:"#3b82f6", sx:0.48, sy:0.58,
+        route:[{x:0.48,y:0.58},{x:0.48,y:0.40},{x:0.38,y:0.30}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.28, sy:0.52,
+        route:[{x:0.28,y:0.52},{x:0.28,y:0.26}] },
+      { id:"red",    role:"Slot Right",  color:"#ef4444", sx:0.65, sy:0.52,
+        route:[{x:0.65,y:0.52},{x:0.65,y:0.52}] },
+    ]
+  },
+  {
+    // Flex: Orange hikes up-right diagonal. Green wide right runs straight up.
+    // Blue snap-left then straight. Red goes down-right.
+    name: "FLEX", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.48, sy:0.47, isHiker:true,
+        route:[{x:0.48,y:0.47},{x:0.62,y:0.38},{x:0.72,y:0.28}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.48, sy:0.58, isQB:true,
+        route:[{x:0.48,y:0.58},{x:0.58,y:0.58},{x:0.58,y:0.68}] },
+      { id:"blue",   role:"Near Left",   color:"#3b82f6", sx:0.36, sy:0.57,
+        route:[{x:0.36,y:0.57},{x:0.36,y:0.57}] },
+      { id:"green",  role:"Wide Right",  color:"#22c55e", sx:0.72, sy:0.52,
+        route:[{x:0.72,y:0.52},{x:0.72,y:0.25}] },
+      { id:"red",    role:"Slot",        color:"#ef4444", sx:0.48, sy:0.52,
+        route:[{x:0.48,y:0.52},{x:0.48,y:0.48}] },
+    ]
+  },
+  {
+    // Tiger: Orange hikes straight up. Blue goes diag up-right. Red goes right flat.
+    // Green wide left: left-back hook.
+    name: "TIGER", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.48, sy:0.50, isHiker:true,
+        route:[{x:0.48,y:0.50},{x:0.48,y:0.28}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.48, sy:0.62, isQB:true,
+        route:[{x:0.48,y:0.62},{x:0.48,y:0.60}] },
+      { id:"blue",   role:"Slot",        color:"#3b82f6", sx:0.58, sy:0.52,
+        route:[{x:0.58,y:0.52},{x:0.68,y:0.42},{x:0.72,y:0.28}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.18, sy:0.52,
+        route:[{x:0.18,y:0.52},{x:0.18,y:0.62},{x:0.26,y:0.52}] },
+      { id:"red",    role:"Slot Right",  color:"#ef4444", sx:0.62, sy:0.55,
+        route:[{x:0.62,y:0.55},{x:0.76,y:0.55}] },
+    ]
+  },
+  {
+    // Sonic: Blue right side runs up then cuts left (post). Orange hikes up then cuts left.
+    // Green left stays. Red slot curves left.
+    name: "SONIC", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.50, sy:0.50, isHiker:true,
+        route:[{x:0.50,y:0.50},{x:0.50,y:0.38},{x:0.36,y:0.28}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.50, sy:0.62, isQB:true,
+        route:[{x:0.50,y:0.62},{x:0.50,y:0.60}] },
+      { id:"blue",   role:"Wide Right",  color:"#3b82f6", sx:0.68, sy:0.52,
+        route:[{x:0.68,y:0.52},{x:0.68,y:0.36},{x:0.80,y:0.26},{x:0.80,y:0.20}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.26, sy:0.52,
+        route:[{x:0.26,y:0.52},{x:0.26,y:0.52}] },
+      { id:"red",    role:"Slot Right",  color:"#ef4444", sx:0.58, sy:0.52,
+        route:[{x:0.58,y:0.52},{x:0.48,y:0.48},{x:0.38,y:0.52}] },
+    ]
+  },
+  {
+    // Niner: Orange hikes up with a zigzag (post corner). Blue sweeps left arc.
+    // Red sweeps right arc. Green wide left slight forward.
+    name: "NINER", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.46, sy:0.50, isHiker:true,
+        route:[{x:0.46,y:0.50},{x:0.50,y:0.38},{x:0.50,y:0.26},{x:0.50,y:0.16}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.46, sy:0.60, isQB:true,
+        route:[{x:0.46,y:0.60},{x:0.38,y:0.55}] },
+      { id:"blue",   role:"Slot Left",   color:"#3b82f6", sx:0.38, sy:0.55,
+        route:[{x:0.38,y:0.55},{x:0.28,y:0.65},{x:0.18,y:0.55},{x:0.28,y:0.45}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.18, sy:0.52,
+        route:[{x:0.18,y:0.52},{x:0.22,y:0.46}] },
+      { id:"red",    role:"Slot Right",  color:"#ef4444", sx:0.58, sy:0.55,
+        route:[{x:0.58,y:0.55},{x:0.68,y:0.65},{x:0.78,y:0.55},{x:0.68,y:0.45}] },
+    ]
+  },
+  {
+    // Taco: Orange hikes straight up. Green far left up. Blue out-right flat.
+    // Red loops back tight (curl behind LOS). 
+    name: "TACO", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.50, sy:0.50, isHiker:true,
+        route:[{x:0.50,y:0.50},{x:0.50,y:0.34},{x:0.50,y:0.20}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.50, sy:0.60, isQB:true,
+        route:[{x:0.50,y:0.60},{x:0.50,y:0.58}] },
+      { id:"blue",   role:"Wide Right",  color:"#3b82f6", sx:0.68, sy:0.52,
+        route:[{x:0.68,y:0.52},{x:0.80,y:0.52}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.24, sy:0.52,
+        route:[{x:0.24,y:0.52},{x:0.24,y:0.30},{x:0.30,y:0.26}] },
+      { id:"red",    role:"Near Center", color:"#ef4444", sx:0.42, sy:0.55,
+        route:[{x:0.42,y:0.55},{x:0.36,y:0.62},{x:0.36,y:0.55},{x:0.42,y:0.50}] },
+    ]
+  },
+  {
+    // Nugget: Green far left, up-left angle. Orange hikes up then curls left.
+    // Blue sweeps right arc. Red stays center-left.
+    name: "NUGGET", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.48, sy:0.50, isHiker:true,
+        route:[{x:0.48,y:0.50},{x:0.48,y:0.38},{x:0.38,y:0.22}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.48, sy:0.62, isQB:true,
+        route:[{x:0.48,y:0.62},{x:0.46,y:0.60}] },
+      { id:"blue",   role:"Slot Right",  color:"#3b82f6", sx:0.60, sy:0.52,
+        route:[{x:0.60,y:0.52},{x:0.68,y:0.62},{x:0.78,y:0.48},{x:0.72,y:0.36}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.18, sy:0.52,
+        route:[{x:0.18,y:0.52},{x:0.14,y:0.42},{x:0.10,y:0.30}] },
+      { id:"red",    role:"Near Left",   color:"#ef4444", sx:0.32, sy:0.55,
+        route:[{x:0.32,y:0.55},{x:0.24,y:0.46}] },
+    ]
+  },
+  {
+    // Bacon: Orange hikes up with zigzag (post). Blue up-right with zigzag.
+    // Green far left stays. Red moves right flat (dashed = motion pre-snap, then holds).
+    name: "BACON", type: "Run",
+    players: [
+      { id:"orange", role:"Center",      color:"#f97316", sx:0.46, sy:0.50, isHiker:true,
+        route:[{x:0.46,y:0.50},{x:0.46,y:0.38},{x:0.46,y:0.26}] },
+      { id:"purple", role:"Quarterback", color:"#a855f7", sx:0.46, sy:0.62, isQB:true,
+        route:[{x:0.46,y:0.62},{x:0.46,y:0.60}] },
+      { id:"blue",   role:"Wide Right",  color:"#3b82f6", sx:0.66, sy:0.52,
+        route:[{x:0.66,y:0.52},{x:0.66,y:0.40},{x:0.66,y:0.28}] },
+      { id:"green",  role:"Wide Left",   color:"#22c55e", sx:0.18, sy:0.52,
+        route:[{x:0.18,y:0.52},{x:0.18,y:0.52}] },
+      { id:"red",    role:"Slot Right",  color:"#ef4444", sx:0.56, sy:0.52,
+        route:[{x:0.56,y:0.52},{x:0.66,y:0.52}] },
+    ]
+  },
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let play, assignedPlayer;
+let drawnPath = [];
+let fieldW = 0, fieldH = 0;
+const ANIM_MS = 2800;
+
+// ─── MATH UTILS ──────────────────────────────────────────────────────────────
+const lerp  = (a,b,t) => a + (b-a)*t;
+const clamp = (v,lo,hi) => Math.max(lo, Math.min(hi,v));
+const dist2 = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+function routePosAt(route, t) {
+  const segs = route.length - 1;
+  if (segs === 0) return {...route[0]};
+  const s = clamp(t * segs, 0, segs);
+  const i = Math.min(Math.floor(s), segs - 1);
+  return { x: lerp(route[i].x, route[i+1].x, s-i),
+           y: lerp(route[i].y, route[i+1].y, s-i) };
+}
+
+// Diagram-normalized → field canvas px
+// LOS (y=0.55 in diagram) maps to 58% down the field canvas
+function diagToField(nx, ny, W, H) {
+  return { x: nx * W, y: H*0.58 + (ny - 0.55) * H*0.82 };
+}
+
+function routeLenPx(route, W, H) {
+  let len = 0;
+  for (let i=1; i<route.length; i++) {
+    const a = diagToField(route[i-1].x, route[i-1].y, W, H);
+    const b = diagToField(route[i].x,   route[i].y,   W, H);
+    len += dist2(a, b);
+  }
+  return len;
+}
+
+// Speed cap: max px per touch sample (~20% of field width = ~10 yards)
+function maxSegPx(W) { return W * 0.20; }
+
+// ─── FIELD BG ────────────────────────────────────────────────────────────────
+function drawFieldBg(ctx, W, H) {
+  for (let i=0; i<10; i++) {
+    ctx.fillStyle = i%2===0 ? "#28501a" : "#2e5b1d";
+    ctx.fillRect(0, i*(H/10), W, H/10);
+  }
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
+  ctx.lineWidth = 1;
+  for (let i=1; i<10; i++) {
+    ctx.beginPath(); ctx.moveTo(0,i*(H/10)); ctx.lineTo(W,i*(H/10)); ctx.stroke();
+  }
+  // hash marks
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  for (let i=0; i<10; i++) {
+    const y = i*(H/10) + H/20;
+    ctx.beginPath(); ctx.moveTo(W*0.35,y); ctx.lineTo(W*0.35+10,y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W*0.65-10,y); ctx.lineTo(W*0.65,y); ctx.stroke();
+  }
+  // LOS
+  const losY = H * 0.58;
+  ctx.strokeStyle = "rgba(255,220,50,0.5)";
+  ctx.lineWidth = 2; ctx.setLineDash([8,6]);
+  ctx.beginPath(); ctx.moveTo(0,losY); ctx.lineTo(W,losY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(255,220,50,0.38)";
+  ctx.font = "700 10px Barlow Condensed";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("LINE OF SCRIMMAGE", 8, losY + 3);
+}
+
+// ─── DIAGRAM DRAW ────────────────────────────────────────────────────────────
+function drawDiagram(canvas, highlightId) {
+  const W = canvas.width  = canvas.offsetWidth;
+  const H = canvas.height = canvas.offsetHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#0d1117"; ctx.fillRect(0,0,W,H);
+
+  // LOS
+  const losY = H * 0.55;
+  ctx.strokeStyle = "rgba(255,220,50,0.38)";
+  ctx.lineWidth = 1.5; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(16,losY); ctx.lineTo(W-16,losY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  for (const p of play.players) {
+    const isMe = p.id === highlightId;
+    if (p.route.length >= 2) {
+      ctx.strokeStyle = isMe ? p.color : "rgba(255,255,255,0.16)";
+      ctx.lineWidth   = isMe ? 2.5 : 1.5;
+      ctx.setLineDash(p.isQB ? [4,3] : []);
+      ctx.beginPath();
+      p.route.forEach((pt,i) => {
+        i===0 ? ctx.moveTo(pt.x*W, pt.y*H) : ctx.lineTo(pt.x*W, pt.y*H);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      // arrowhead
+      const la = p.route[p.route.length-1], pr = p.route[p.route.length-2];
+      const ang = Math.atan2((la.y-pr.y)*H, (la.x-pr.x)*W);
+      const ex=la.x*W, ey=la.y*H, as=8;
+      ctx.fillStyle = isMe ? p.color : "rgba(255,255,255,0.22)";
+      ctx.beginPath();
+      ctx.moveTo(ex,ey);
+      ctx.lineTo(ex - as*Math.cos(ang-0.4), ey - as*Math.sin(ang-0.4));
+      ctx.lineTo(ex - as*Math.cos(ang+0.4), ey - as*Math.sin(ang+0.4));
+      ctx.closePath(); ctx.fill();
+    }
+    // dot
+    const r = isMe ? 15 : 10;
+    const px = p.sx*W, py = p.sy*H;
+    if (isMe) { ctx.shadowColor = p.color; ctx.shadowBlur = 22; }
+    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2);
+    ctx.fillStyle = p.color; ctx.fill();
+    ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.shadowBlur = 0;
+    const label = isMe ? "YOU" : p.isQB ? "QB" : p.isHiker ? "C" : null;
+    if (label) {
+      ctx.fillStyle = "white";
+      ctx.font = "bold 8px Barlow Condensed";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(label, px, py);
+    }
+  }
+}
+
+// ─── PHASE 0: PLAY PICKER ───────────────────────────────────────────────────
+// Persisted selection state
+let selectedPlays = new Set(PLAYS.map(p => p.name)); // all selected by default
+let pickerFilter  = "all"; // "all" | "run" | "pass"
+
+function startPickerPhase() {
+  showOnly("phase-picker");
+  renderPickerCards();
+  updatePickerUI();
+
+  // Filter tabs
+  document.querySelectorAll(".filter-tab").forEach(tab => {
+    tab.onclick = () => {
+      pickerFilter = tab.dataset.filter;
+      document.querySelectorAll(".filter-tab").forEach(t => {
+        t.className = "filter-tab";
+      });
+      tab.className = "filter-tab active-" + pickerFilter;
+      renderPickerCards();
+    };
+  });
+
+  document.getElementById("btn-select-all").onclick = () => {
+    const visible = getVisiblePlays();
+    visible.forEach(p => selectedPlays.add(p.name));
+    renderPickerCards();
+    updatePickerUI();
+  };
+
+  document.getElementById("btn-deselect-all").onclick = () => {
+    const visible = getVisiblePlays();
+    visible.forEach(p => selectedPlays.delete(p.name));
+    renderPickerCards();
+    updatePickerUI();
+  };
+
+  document.getElementById("picker-start-btn").onclick = () => {
+    const pool = PLAYS.filter(p => selectedPlays.has(p.name));
+    if (pool.length === 0) return;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    startDiagramPhase(chosen);
+  };
+}
+
+function getVisiblePlays() {
+  if (pickerFilter === "all") return PLAYS;
+  return PLAYS.filter(p => p.type.toLowerCase() === pickerFilter);
+}
+
+function renderPickerCards() {
+  const body = document.getElementById("picker-body");
+  body.innerHTML = "";
+
+  const visible = getVisiblePlays();
+  const byType = {};
+  for (const p of visible) {
+    if (!byType[p.type]) byType[p.type] = [];
+    byType[p.type].push(p);
+  }
+
+  for (const [type, plays] of Object.entries(byType)) {
+    if (pickerFilter === "all") {
+      const label = document.createElement("div");
+      label.className = "picker-section-label";
+      label.textContent = type + " plays";
+      body.appendChild(label);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "play-grid";
+
+    for (const p of plays) {
+      const isSelected = selectedPlays.has(p.name);
+      const card = document.createElement("div");
+      const selClass = isSelected ? ("selected-" + type.toLowerCase()) : "deselected";
+      card.className = "play-card " + selClass;
+
+      const dots = p.players
+        .filter(pl => !pl.isQB && !pl.isHiker)
+        .map(pl => `<div class="play-card-dot" style="background:${pl.color}"></div>`)
+        .join("");
+
+      card.innerHTML = `
+        <div class="play-card-check">✓</div>
+        <div class="play-card-name">${p.name}</div>
+        <div class="play-card-type">${type}</div>
+        <div class="play-card-dots">${dots}</div>`;
+
+      card.addEventListener("click", () => {
+        if (selectedPlays.has(p.name)) selectedPlays.delete(p.name);
+        else selectedPlays.add(p.name);
+        renderPickerCards();
+        updatePickerUI();
+      });
+
+      grid.appendChild(card);
+    }
+    body.appendChild(grid);
+  }
+}
+
+function updatePickerUI() {
+  const count = selectedPlays.size;
+  const btn = document.getElementById("picker-start-btn");
+  const lbl = document.getElementById("picker-count-label");
+  btn.disabled = count === 0;
+  lbl.textContent = count === 0
+    ? "No plays selected"
+    : count === 1
+      ? "1 play selected — tap to drill it"
+      : count + " plays selected — random each round";
+}
+
+// ─── PHASE 1: MEMORIZE ───────────────────────────────────────────────────────
+function startDiagramPhase(selectedPlay) {
+  play = selectedPlay;
+  const eligible = play.players.filter(p => !p.isQB && !p.isHiker);
+  assignedPlayer  = eligible[Math.floor(Math.random() * eligible.length)];
+  drawnPath = [];
+
+  showOnly("phase-diagram");
+
+  document.getElementById("play-name-title").textContent    = play.name;
+  document.getElementById("assigned-badge-dot").style.background = assignedPlayer.color;
+  document.getElementById("assigned-name-text").textContent = assignedPlayer.role;
+
+  const canvas = document.getElementById("diagram-canvas");
+  canvas.style.width  = "300px";
+  canvas.style.height = "200px";
+  setTimeout(() => drawDiagram(canvas, assignedPlayer.id), 40);
+
+  // progress bar
+  const bar = document.getElementById("memo-bar");
+  bar.style.transition = "none";
+  bar.style.width = "100%";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    bar.style.transition = "width 5s linear";
+    bar.style.width = "0%";
+  }));
+
+  setTimeout(startDrawPhase, 5000);
+}
+
+// ─── PHASE 2: DRAW ───────────────────────────────────────────────────────────
+function startDrawPhase() {
+  showOnly("phase-draw");
+
+  const canvas = document.getElementById("draw-canvas");
+  fieldW = canvas.offsetWidth;
+  fieldH = canvas.offsetHeight;
+  canvas.width  = fieldW;
+  canvas.height = fieldH;
+
+  document.getElementById("draw-hud-dot").style.background = assignedPlayer.color;
+  document.getElementById("draw-hud-role").textContent     = assignedPlayer.role.toUpperCase();
+
+  const startPt = diagToField(assignedPlayer.sx, assignedPlayer.sy, fieldW, fieldH);
+  const maxDrawLen = routeLenPx(assignedPlayer.route, fieldW, fieldH) * 2.0; // hard cap: 2x ideal
+  drawnPath = [];
+
+  let isDrawing = false;
+  let speedTimer = null;
+  const ctx = canvas.getContext("2d");
+
+  function render() {
+    ctx.clearRect(0,0,fieldW,fieldH);
+    drawFieldBg(ctx, fieldW, fieldH);
+
+    // Other players — faint start dots
+    for (const p of play.players) {
+      if (p.id === assignedPlayer.id) continue;
+      const pt = diagToField(p.sx, p.sy, fieldW, fieldH);
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 8, 0, Math.PI*2);
+      ctx.fillStyle = p.color; ctx.globalAlpha = 0.30; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(255,255,255,0.15)"; ctx.lineWidth = 1.5; ctx.stroke();
+      const lbl = p.isQB ? "QB" : p.isHiker ? "C" : null;
+      if (lbl) {
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.font = "bold 8px Barlow Condensed";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(lbl, pt.x, pt.y);
+      }
+    }
+
+    // Drawn path
+    if (drawnPath.length > 1) {
+      ctx.strokeStyle = assignedPlayer.color;
+      ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.globalAlpha = 0.88;
+      ctx.beginPath();
+      drawnPath.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+      ctx.stroke(); ctx.globalAlpha = 1;
+      // end dot
+      const ep = drawnPath[drawnPath.length-1];
+      ctx.beginPath(); ctx.arc(ep.x, ep.y, 5, 0, Math.PI*2);
+      ctx.fillStyle = assignedPlayer.color; ctx.fill();
+    }
+
+    // Start dot (always on top)
+    ctx.shadowColor = assignedPlayer.color; ctx.shadowBlur = 20;
+    ctx.beginPath(); ctx.arc(startPt.x, startPt.y, 18, 0, Math.PI*2);
+    ctx.fillStyle = assignedPlayer.color; ctx.fill();
+    ctx.strokeStyle = "white"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "white";
+    ctx.font = "bold 9px Barlow Condensed";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("YOU", startPt.x, startPt.y);
+
+    // Tap-to-start hint if nothing drawn yet
+    if (drawnPath.length === 0) {
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.font = "600 13px Barlow Condensed";
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText("Start dragging from your dot ↑", fieldW/2, startPt.y + 30);
+    }
+  }
+
+  render();
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    const src = e.touches ? e.touches[0] : e;
+    return { x: (src.clientX - rect.left)*sx, y: (src.clientY - rect.top)*sy };
+  }
+
+  function onStart(e) {
+    e.preventDefault();
+    const pos = getPos(e);
+    if (dist2(pos, startPt) > 48) return;  // must begin on dot
+    isDrawing = true;
+    drawnPath = [{ x: startPt.x, y: startPt.y }];
+    document.getElementById("btn-commit").disabled = true;
+    render();
+  }
+
+  function onMove(e) {
+    e.preventDefault();
+    if (!isDrawing) return;
+    const raw = getPos(e);
+    const last = drawnPath[drawnPath.length - 1];
+    const d = dist2(raw, last);
+    const max = maxSegPx(fieldW);
+
+    let next;
+    if (d > max) {
+      // Clamp along direction — player can't teleport
+      const ang = Math.atan2(raw.y - last.y, raw.x - last.x);
+      next = { x: last.x + max * Math.cos(ang), y: last.y + max * Math.sin(ang) };
+      const ind = document.getElementById("speed-indicator");
+      ind.classList.add("visible");
+      clearTimeout(speedTimer);
+      speedTimer = setTimeout(() => ind.classList.remove("visible"), 700);
+    } else {
+      next = raw;
+    }
+
+    // Hard cap: stop accepting input once path exceeds 2x ideal length
+    const pathLen = drawnPath.reduce((acc,p,i) => i===0 ? 0 : acc + dist2(p, drawnPath[i-1]), 0);
+    if (pathLen >= maxDrawLen) {
+      isDrawing = false;
+      document.getElementById("btn-commit").disabled = false;
+      const ind = document.getElementById("speed-indicator");
+      ind.textContent = "MAX DISTANCE REACHED";
+      ind.classList.add("visible");
+      clearTimeout(speedTimer);
+      speedTimer = setTimeout(() => { ind.classList.remove("visible"); ind.textContent = "⚡ TOO FAST"; }, 1500);
+      render();
+      return;
+    }
+    drawnPath.push(next);
+
+    // Enable commit when enough path is drawn
+    const newPathLen = drawnPath.reduce((acc,p,i) => i===0 ? 0 : acc + dist2(p, drawnPath[i-1]), 0);
+    document.getElementById("btn-commit").disabled = newPathLen < fieldH * 0.06;
+
+    render();
+  }
+
+  function onEnd(e) { isDrawing = false; }
+
+  canvas.addEventListener("mousedown",  onStart);
+  canvas.addEventListener("mousemove",  onMove);
+  canvas.addEventListener("mouseup",    onEnd);
+  canvas.addEventListener("touchstart", onStart, { passive:false });
+  canvas.addEventListener("touchmove",  onMove,  { passive:false });
+  canvas.addEventListener("touchend",   onEnd);
+
+  document.getElementById("btn-clear").onclick = () => {
+    drawnPath = [];
+    document.getElementById("btn-commit").disabled = true;
+    render();
+  };
+  document.getElementById("btn-commit").onclick = () => startCountdownPhase();
+}
+
+// ─── PHASE 3: COUNTDOWN ──────────────────────────────────────────────────────
+function startCountdownPhase() {
+  showOnly("phase-countdown");
+  const words   = ["READY", "SET", "HIKE!"];
+  const classes = ["word-ready", "word-set", "word-hike"];
+  const el = document.getElementById("countdown-word");
+  let i = 0;
+  function next() {
+    if (i >= words.length) { setTimeout(startPlaybackPhase, 200); return; }
+    el.textContent = words[i]; el.className = classes[i];
+    el.style.animation = "none"; void el.offsetWidth;
+    el.style.animation = "wordPulse 0.55s ease-out";
+    i++; setTimeout(next, 820);
+  }
+  next();
+}
+
+// ─── PHASE 4: PLAYBACK ───────────────────────────────────────────────────────
+function startPlaybackPhase() {
+  showOnly("phase-playback");
+
+  const canvas = document.getElementById("playback-canvas");
+  const W = canvas.width  = canvas.offsetWidth;
+  const H = canvas.height = canvas.offsetHeight;
+  const ctx = canvas.getContext("2d");
+
+  const dots = play.players.map(p => {
+    const s = diagToField(p.sx, p.sy, W, H);
+    return { ...p, cx: s.x, cy: s.y, trail: [] };
+  });
+
+  const drawnInPlaybackCorrect = drawnPath.map(pt => {
+    const nx = pt.x / fieldW;
+    const ny = 0.55 + (pt.y - fieldH * 0.58) / (fieldH * 0.82);
+    return diagToField(nx, ny, W, H);
+  });
+
+  const userSampled = resamplePath(drawnInPlaybackCorrect, 80);
+  let animStart = null;
+
+  function frame(ts) {
+    if (!animStart) animStart = ts;
+    const t = Math.min((ts - animStart) / ANIM_MS, 1);
+
+    for (const dot of dots) {
+      if (dot.id === assignedPlayer.id) {
+        const idx = Math.round(t * (userSampled.length - 1));
+        if (userSampled.length > 0) {
+          dot.cx = userSampled[idx].x;
+          dot.cy = userSampled[idx].y;
+        }
+      } else {
+        const pos = routePosAt(dot.route, t);
+        const sp  = diagToField(pos.x, pos.y, W, H);
+        dot.cx = sp.x; dot.cy = sp.y;
+      }
+      dot.trail.push({ x: dot.cx, y: dot.cy });
+      if (dot.trail.length > 55) dot.trail.shift();
+    }
+
+    ctx.clearRect(0,0,W,H);
+    drawFieldBg(ctx, W, H);
+
+    // Ideal ghost for assigned player
+    const idealPts = assignedPlayer.route.map(pt => diagToField(pt.x, pt.y, W, H));
+    ctx.strokeStyle = "rgba(255,255,255,0.20)";
+    ctx.lineWidth = 2; ctx.setLineDash([6,5]);
+    ctx.beginPath(); idealPts.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // User drawn path ghost trace — use rescaled playback coords
+    if (drawnInPlaybackCorrect.length > 1) {
+      ctx.strokeStyle = assignedPlayer.color;
+      ctx.lineWidth = 3; ctx.globalAlpha = 0.35; ctx.setLineDash([]);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      drawnInPlaybackCorrect.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+
+    // Trails + dots
+    for (const dot of dots) {
+      if (dot.trail.length > 1) {
+        ctx.strokeStyle = dot.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        dot.trail.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      const isMe = dot.id === assignedPlayer.id;
+      const r = isMe ? 17 : 11;
+      if (isMe) { ctx.shadowColor = dot.color; ctx.shadowBlur = 24; }
+      ctx.beginPath(); ctx.arc(dot.cx, dot.cy, r, 0, Math.PI*2);
+      ctx.fillStyle = dot.color; ctx.fill();
+      ctx.strokeStyle = isMe ? "white" : "rgba(255,255,255,0.45)";
+      ctx.lineWidth = isMe ? 3 : 1.5; ctx.stroke();
+      ctx.shadowBlur = 0;
+      const lbl = isMe ? "YOU" : dot.isQB ? "QB" : dot.isHiker ? "C" : null;
+      if (lbl) {
+        ctx.fillStyle = "white"; ctx.font = "bold 9px Barlow Condensed";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(lbl, dot.cx, dot.cy);
+      }
+    }
+
+    if (t < 1) requestAnimationFrame(frame);
+    else setTimeout(showScorePhase, 700);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+// ─── PHASE 5: SCORE ──────────────────────────────────────────────────────────
+function showScorePhase() {
+  showOnly("phase-score");
+
+  const scores = scorePaths(drawnPath, assignedPlayer.route, fieldW, fieldH);
+  const grade  = gradeScore(scores.total);
+
+  const numEl   = document.getElementById("score-number");
+  const gradeEl = document.getElementById("score-grade");
+  numEl.style.color   = grade.color;
+  gradeEl.textContent = grade.label;
+  gradeEl.style.color = grade.color;
+  document.getElementById("sb-accuracy").textContent = scores.accuracy + "%";
+  document.getElementById("sb-endpoint").textContent = scores.endpoint + "%";
+  document.getElementById("sb-complete").textContent = scores.complete  + "%";
+  document.getElementById("legend-color").style.background = assignedPlayer.color;
+
+  // Mini-map
+  const canvas = document.getElementById("score-canvas");
+  const W = canvas.width  = canvas.offsetWidth || 360;
+  const H = canvas.height = 190;
+  const ctx = canvas.getContext("2d");
+
+  for (let i=0; i<6; i++) {
+    ctx.fillStyle = i%2===0 ? "#28501a" : "#2e5b1d";
+    ctx.fillRect(0, i*(H/6), W, H/6);
+  }
+
+  // Ideal route dashed
+  const idealPts = assignedPlayer.route.map(pt => diagToField(pt.x, pt.y, W, H));
+  ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 2; ctx.setLineDash([5,4]);
+  ctx.beginPath(); idealPts.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // User path scaled
+  if (drawnPath.length > 1) {
+    ctx.strokeStyle = assignedPlayer.color; ctx.lineWidth = 3; ctx.globalAlpha = 0.9;
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    drawnPath.forEach((pt,i) => {
+      const sx = (pt.x / fieldW) * W, sy = (pt.y / fieldH) * H;
+      i===0 ? ctx.moveTo(sx,sy) : ctx.lineTo(sx,sy);
+    });
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  // Animate count-up
+  let cur = 0, tgt = scores.total;
+  numEl.textContent = "0";
+  const step = () => {
+    cur = Math.min(cur + Math.ceil((tgt - cur) * 0.12) + 1, tgt);
+    numEl.textContent = cur;
+    if (cur < tgt) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ─── SCORING ─────────────────────────────────────────────────────────────────
+function scorePaths(userPath, idealRoute, W, H) {
+  if (userPath.length < 2) return { total:0, accuracy:0, endpoint:0, complete:0 };
+
+  const N = 50;
+  const idealLen = routeLenPx(idealRoute, W, H);
+
+  // Sample ideal route at N evenly-spaced time steps
+  const idealSampled = Array.from({length:N}, (_,i) => {
+    const p = routePosAt(idealRoute, i/(N-1));
+    return diagToField(p.x, p.y, W, H);
+  });
+
+  // Cap user path to 1.5x ideal length before scoring — prevents scribbling exploit
+  const capLen = idealLen * 1.5;
+  let cappedPath = userPath;
+  const rawUserLen = userPath.reduce((acc,p,i) => i===0 ? 0 : acc + dist2(p, userPath[i-1]), 0);
+  if (rawUserLen > capLen) {
+    cappedPath = [userPath[0]];
+    let walked = 0;
+    for (let i=1; i<userPath.length; i++) {
+      const d = dist2(userPath[i], userPath[i-1]);
+      if (walked + d >= capLen) {
+        const t = (capLen - walked) / d;
+        cappedPath.push({ x: lerp(userPath[i-1].x, userPath[i].x, t),
+                          y: lerp(userPath[i-1].y, userPath[i].y, t) });
+        break;
+      }
+      walked += d;
+      cappedPath.push(userPath[i]);
+    }
+  }
+
+  // Resample capped user path to N time-synchronized points
+  const userSampled = resamplePath(cappedPath, N);
+
+  const maxD = Math.hypot(W, H) * 0.28;
+
+  // TIME-SYNCHRONIZED accuracy: compare point i vs point i (same moment along route)
+  // This means you can't cheat by scribbling near the route at any arbitrary time
+  let totalErr = 0;
+  for (let i=0; i<N; i++) {
+    totalErr += Math.min(dist2(idealSampled[i], userSampled[i]), maxD);
+  }
+  const accuracy = Math.round(Math.max(0, 100 - (totalErr / N / maxD) * 100));
+
+  // Endpoint precision
+  const idealEnd = idealSampled[N-1];
+  const userEnd  = userSampled[N-1];
+  const endpoint = Math.round(Math.max(0, 100 - (dist2(idealEnd, userEnd) / (maxD * 0.55)) * 100));
+
+  // Completeness: peaks at ideal length, drops steeply for over-running
+  const cappedLen = cappedPath.reduce((acc,p,i) => i===0 ? 0 : acc + dist2(p, cappedPath[i-1]), 0);
+  const ratio = cappedLen / idealLen;
+  let complete;
+  if (ratio <= 1.0) {
+    complete = Math.round(ratio * 100);
+  } else {
+    complete = Math.round(Math.max(0, 100 - (ratio - 1.0) * 300));
+  }
+  complete = clamp(complete, 0, 100);
+
+  const total = clamp(Math.round(accuracy*0.55 + endpoint*0.30 + complete*0.15), 0, 100);
+  return { total, accuracy, endpoint, complete };
+}
+
+function gradeScore(n) {
+  if (n >= 90) return { label:"PERFECT ROUTE 🔥", color:"#22c55e" };
+  if (n >= 75) return { label:"CLEAN READ",        color:"#84cc16" };
+  if (n >= 55) return { label:"KEEP WORKING",      color:"#f97316" };
+  return            { label:"RUN IT BACK",          color:"#ef4444" };
+}
+
+// ─── PATH RESAMPLING ─────────────────────────────────────────────────────────
+function resamplePath(path, n) {
+  if (path.length === 0) return [];
+  if (path.length === 1) return Array(n).fill({...path[0]});
+
+  const segs = [];
+  let total = 0;
+  for (let i=1; i<path.length; i++) {
+    const d = dist2(path[i], path[i-1]);
+    segs.push(d); total += d;
+  }
+  if (total < 1) return Array(n).fill({...path[0]});
+
+  const step = total / (n-1);
+  const out  = [{...path[0]}];
+  let rem = step, ci = 0, walked = 0;
+
+  while (out.length < n) {
+    const segLeft = segs[ci] - walked;
+    if (rem <= segLeft) {
+      const t = (walked + rem) / segs[ci];
+      out.push({ x: lerp(path[ci].x, path[ci+1].x, t),
+                 y: lerp(path[ci].y, path[ci+1].y, t) });
+      walked += rem; rem = step;
+    } else {
+      rem -= segLeft; walked = 0; ci++;
+      if (ci >= segs.length) { while(out.length<n) out.push({...path[path.length-1]}); break; }
+    }
+  }
+  return out;
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function showOnly(id) {
+  ["phase-picker","phase-diagram","phase-draw","phase-countdown","phase-playback","phase-score"]
+    .forEach(p => document.getElementById(p).style.display = p===id ? "flex" : "none");
+}
+
+document.getElementById("replay-btn").addEventListener("click", startPickerPhase);
+startPickerPhase();
+</script>
+</body>
+</html>
